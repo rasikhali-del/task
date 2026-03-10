@@ -1,10 +1,9 @@
 import React from 'react';
-import { Calendar, MoreHorizontal, User } from 'lucide-react';
+import { Calendar, MoreHorizontal } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Task, Priority } from '@/types/project';
-import { users } from '@/lib/mock-data';
+import { type Task } from '@/contexts/ProjectContext';
 import { cn } from '@/lib/utils';
 import {
   DropdownMenu,
@@ -13,6 +12,8 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 
+type Priority = 'low' | 'medium' | 'high';
+
 interface TaskCardProps {
   task: Task;
   onClick: (task: Task) => void;
@@ -20,8 +21,6 @@ interface TaskCardProps {
 }
 
 export const TaskCard: React.FC<TaskCardProps> = ({ task, onClick, onDelete }) => {
-  const assignee = users.find(u => u.id === task.assigneeId);
-
   const priorityColors: Record<Priority, string> = {
     low: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400',
     medium: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400',
@@ -29,7 +28,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task, onClick, onDelete }) =
   };
 
   const handleDragStart = (e: React.DragEvent) => {
-    e.dataTransfer.setData('taskId', task.id);
+    e.dataTransfer.setData('taskId', task._id);
     e.dataTransfer.effectAllowed = 'move';
   };
 
@@ -52,7 +51,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task, onClick, onDelete }) =
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onClick(task); }}>Edit Task</DropdownMenuItem>
-            <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onDelete(task.id); }} className="text-destructive">Delete Task</DropdownMenuItem>
+            <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onDelete(task._id); }} className="text-destructive">Delete Task</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
@@ -65,12 +64,20 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task, onClick, onDelete }) =
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-1.5 text-muted-foreground">
           <Calendar className="h-3 w-3" />
-          <span className="text-[10px]">{new Date(task.dueDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>
+          <span className="text-[10px]">
+            {task.dueDate
+              ? new Date(task.dueDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+              : 'No date'}
+          </span>
         </div>
-        <Avatar className="h-5 w-5 border border-background">
-          <AvatarImage src={assignee?.avatar} alt={assignee?.name} />
-          <AvatarFallback>{assignee?.name?.charAt(0)}</AvatarFallback>
-        </Avatar>
+        {task.assignee ? (
+          <Avatar className="h-5 w-5 border border-background">
+            <AvatarImage src={task.assignee.avatar} alt={task.assignee.name} />
+            <AvatarFallback>{task.assignee.name?.charAt(0)}</AvatarFallback>
+          </Avatar>
+        ) : (
+          <span className="text-[10px] text-muted-foreground">Unassigned</span>
+        )}
       </div>
     </div>
   );

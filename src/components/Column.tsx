@@ -1,9 +1,11 @@
 import React from 'react';
 import { Plus, MoreVertical } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Task, Status } from '@/types/project';
+import { type Task } from '@/contexts/ProjectContext';
 import { TaskCard } from './TaskCard';
 import { cn } from '@/lib/utils';
+
+type Status = 'todo' | 'in-progress' | 'completed';
 
 interface ColumnProps {
   id: Status;
@@ -67,7 +69,7 @@ export const Column: React.FC<ColumnProps> = ({ id, title, tasks, onTaskClick, o
       <div className="flex-1 overflow-y-auto space-y-3 pr-1 scrollbar-thin scrollbar-thumb-muted-foreground/20 hover:scrollbar-thumb-muted-foreground/40">
         {tasks.map((task) => (
           <TaskCard 
-            key={task.id} 
+            key={task._id} 
             task={task} 
             onClick={onTaskClick}
             onDelete={onDeleteTask}

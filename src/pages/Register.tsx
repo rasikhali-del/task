@@ -1,18 +1,41 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { Layout } from 'lucide-react';
+import { Layout, Loader2 } from 'lucide-react';
+import { useAuth } from '@/contexts/AuthContext';
+import { toast } from 'sonner';
 
 const RegisterPage: React.FC = () => {
   const navigate = useNavigate();
+  const { register, isAuthenticated } = useAuth();
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
 
-  const handleRegister = (e: React.FormEvent) => {
+  React.useEffect(() => {
+    if (isAuthenticated) navigate('/dashboard', { replace: true });
+  }, [isAuthenticated, navigate]);
+
+  const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
-    // Simulate registration
-    navigate('/dashboard');
+    if (password.length < 6) {
+      toast.error('Password must be at least 6 characters');
+      return;
+    }
+    setIsLoading(true);
+    try {
+      await register(name, email, password);
+      toast.success('Account created successfully!');
+      navigate('/dashboard');
+    } catch (err: any) {
+      toast.error(err.response?.data?.message || 'Registration failed. Please try again.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -23,6 +46,7 @@ const RegisterPage: React.FC = () => {
             <Layout className="h-8 w-8" />
           </div>
           <h1 className="text-3xl font-black tracking-tighter">ProBoard</h1>
+          <p className="text-sm text-muted-foreground">Collaborative Project Management</p>
         </div>
 
         <Card className="border-none shadow-xl bg-card">
@@ -41,7 +65,10 @@ const RegisterPage: React.FC = () => {
                   type="text" 
                   placeholder="John Doe" 
                   required 
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
                   className="bg-muted/50 border-muted-foreground/20 focus-visible:ring-primary h-11"
+                  disabled={isLoading}
                 />
               </div>
               <div className="space-y-2">
@@ -51,7 +78,10 @@ const RegisterPage: React.FC = () => {
                   type="email" 
                   placeholder="name@example.com" 
                   required 
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
                   className="bg-muted/50 border-muted-foreground/20 focus-visible:ring-primary h-11"
+                  disabled={isLoading}
                 />
               </div>
               <div className="space-y-2">
@@ -61,31 +91,27 @@ const RegisterPage: React.FC = () => {
                   type="password" 
                   placeholder="••••••••" 
                   required 
+                  minLength={6}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
                   className="bg-muted/50 border-muted-foreground/20 focus-visible:ring-primary h-11"
+                  disabled={isLoading}
                 />
+                <p className="text-xs text-muted-foreground">Must be at least 6 characters</p>
               </div>
-              <Button type="submit" className="w-full h-11 font-semibold text-base shadow-lg shadow-primary/20">
-                Create Account
+              <Button type="submit" className="w-full h-11 font-semibold text-base shadow-lg shadow-primary/20" disabled={isLoading}>
+                {isLoading ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Creating account...
+                  </>
+                ) : (
+                  'Create Account'
+                )}
               </Button>
             </form>
           </CardContent>
           <CardFooter className="flex flex-col items-center gap-4 pt-0">
-            <div className="relative w-full">
-              <div className="absolute inset-0 flex items-center">
-                <span className="w-full border-t border-border" />
-              </div>
-              <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-card px-2 text-muted-foreground">Or continue with</span>
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-4 w-full">
-              <Button variant="outline" className="h-11 font-medium" onClick={() => navigate('/dashboard')}>
-                Google
-              </Button>
-              <Button variant="outline" className="h-11 font-medium" onClick={() => navigate('/dashboard')}>
-                GitHub
-              </Button>
-            </div>
             <p className="text-sm text-center text-muted-foreground mt-2">
               Already have an account?{' '}
               <Link to="/login" className="font-semibold text-primary hover:underline transition-colors">

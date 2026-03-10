@@ -1,4 +1,4 @@
-import React, { ReactNode } from 'react';
+import { ReactNode } from 'react';
 import { Navigate } from 'react-router-dom';
 import DashboardPage from './pages/Dashboard';
 import MyTasksPage from './pages/MyTasks';
@@ -6,6 +6,7 @@ import TeamPage from './pages/Team';
 import LoginPage from './pages/Login';
 import RegisterPage from './pages/Register';
 import NotFound from './pages/NotFound';
+import { ProtectedRoute } from './components/ProtectedRoute';
 
 export interface RouteConfig {
   name: string;
@@ -17,17 +18,29 @@ const routes: RouteConfig[] = [
   {
     name: 'Dashboard',
     path: '/dashboard',
-    element: <DashboardPage />,
+    element: (
+      <ProtectedRoute>
+        <DashboardPage />
+      </ProtectedRoute>
+    ),
   },
   {
     name: 'My Tasks',
     path: '/tasks',
-    element: <MyTasksPage />,
+    element: (
+      <ProtectedRoute>
+        <MyTasksPage />
+      </ProtectedRoute>
+    ),
   },
   {
     name: 'Team',
     path: '/team',
-    element: <TeamPage />,
+    element: (
+      <ProtectedRoute>
+        <TeamPage />
+      </ProtectedRoute>
+    ),
   },
   {
     name: 'Login',
@@ -42,7 +55,7 @@ const routes: RouteConfig[] = [
   {
     name: 'Home',
     path: '/',
-    element: <Navigate to="/login" replace />,
+    element: <Navigate to="/dashboard" replace />,
   },
   {
     name: 'NotFound',

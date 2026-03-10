@@ -1,8 +1,9 @@
 import React from 'react';
-import { LayoutDashboard, CheckSquare, Plus, Folders, Users, Settings, LogOut, Layout } from 'lucide-react';
-import { NavLink } from 'react-router-dom';
+import { LayoutDashboard, CheckSquare, Plus, Folders, Users, LogOut, Layout } from 'lucide-react';
+import { NavLink, useNavigate } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { useProject } from '@/contexts/ProjectContext';
+import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { 
@@ -18,22 +19,33 @@ import { Textarea } from '@/components/ui/textarea';
 
 export const Sidebar: React.FC = () => {
   const { projects, activeProject, setActiveProjectId, addProject } = useProject();
+  const { logout } = useAuth();
+  const navigate = useNavigate();
   const [newProjectName, setNewProjectName] = React.useState('');
   const [newProjectDesc, setNewProjectDesc] = React.useState('');
   const [isDialogOpen, setIsDialogOpen] = React.useState(false);
 
-  const handleCreateProject = (e: React.FormEvent) => {
+  const handleCreateProject = async (e: React.FormEvent) => {
     e.preventDefault();
     if (newProjectName.trim()) {
-      addProject({
-        name: newProjectName,
-        description: newProjectDesc,
-        members: []
-      });
-      setNewProjectName('');
-      setNewProjectDesc('');
-      setIsDialogOpen(false);
+      try {
+        await addProject({
+          name: newProjectName,
+          description: newProjectDesc,
+        });
+        setNewProjectName('');
+        setNewProjectDesc('');
+        setIsDialogOpen(false);
+        navigate('/dashboard');
+      } catch {
+        // error is handled in context
+      }
     }
+  };
+
+  const handleLogout = () => {
+    logout();
+    navigate('/login');
   };
 
   const navItems = [
@@ -119,32 +131,36 @@ export const Sidebar: React.FC = () => {
             </div>
             <ul className="space-y-1">
               {projects.map((project) => (
-                <li key={project.id}>
+                <li key={project._id}>
                   <button
-                    onClick={() => setActiveProjectId(project.id)}
+                    onClick={() => {
+                      setActiveProjectId(project._id);
+                      navigate('/dashboard');
+                    }}
                     className={cn(
                       "flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors w-full text-left",
-                      activeProject?.id === project.id
+                      activeProject?._id === project._id
                         ? "bg-accent text-accent-foreground border-l-4 border-primary rounded-l-none"
                         : "text-muted-foreground hover:bg-muted hover:text-foreground"
                     )}
                   >
-                    <Folders className="h-4 w-4" />
+                    <Folders className="h-4 w-4 shrink-0" />
                     <span className="truncate">{project.name}</span>
                   </button>
                 </li>
               ))}
+              {projects.length === 0 && (
+                <li className="px-3 py-2 text-xs text-muted-foreground italic">
+                  No projects yet. Create one!
+                </li>
+              )}
             </ul>
           </div>
         </nav>
       </ScrollArea>
 
       <div className="p-4 border-t space-y-2">
-        <Button variant="ghost" className="w-full justify-start text-muted-foreground hover:text-foreground" onClick={() => setActiveProjectId('')}>
-          <Settings className="mr-3 h-4 w-4" />
-          Settings
-        </Button>
-        <Button variant="ghost" className="w-full justify-start text-destructive hover:text-destructive/80 hover:bg-destructive/10" onClick={() => window.location.href='/login'}>
+        <Button variant="ghost" className="w-full justify-start text-destructive hover:text-destructive/80 hover:bg-destructive/10" onClick={handleLogout}>
           <LogOut className="mr-3 h-4 w-4" />
           Logout
         </Button>

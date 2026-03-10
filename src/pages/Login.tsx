@@ -1,18 +1,36 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { Layout } from 'lucide-react';
+import { Layout, Loader2 } from 'lucide-react';
+import { useAuth } from '@/contexts/AuthContext';
+import { toast } from 'sonner';
 
 const LoginPage: React.FC = () => {
   const navigate = useNavigate();
+  const { login, isAuthenticated } = useAuth();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
 
-  const handleLogin = (e: React.FormEvent) => {
+  React.useEffect(() => {
+    if (isAuthenticated) navigate('/dashboard', { replace: true });
+  }, [isAuthenticated, navigate]);
+
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    // Simulate login
-    navigate('/dashboard');
+    setIsLoading(true);
+    try {
+      await login(email, password);
+      toast.success('Welcome back!');
+      navigate('/dashboard');
+    } catch (err: any) {
+      toast.error(err.response?.data?.message || err.message || 'Login failed. Please check your credentials.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -23,6 +41,7 @@ const LoginPage: React.FC = () => {
             <Layout className="h-8 w-8" />
           </div>
           <h1 className="text-3xl font-black tracking-tighter">ProBoard</h1>
+          <p className="text-sm text-muted-foreground">Collaborative Project Management</p>
         </div>
 
         <Card className="border-none shadow-xl bg-card">
@@ -39,61 +58,82 @@ const LoginPage: React.FC = () => {
                 <Input 
                   id="email" 
                   type="email" 
-                  placeholder="name@example.com" 
+                  placeholder="alex@example.com" 
                   required 
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
                   className="bg-muted/50 border-muted-foreground/20 focus-visible:ring-primary h-11"
+                  disabled={isLoading}
                 />
               </div>
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <Label htmlFor="password">Password</Label>
-                  <Link to="#" className="text-sm font-medium text-primary hover:underline">
-                    Forgot password?
-                  </Link>
                 </div>
                 <Input 
                   id="password" 
                   type="password" 
                   placeholder="••••••••" 
                   required 
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
                   className="bg-muted/50 border-muted-foreground/20 focus-visible:ring-primary h-11"
+                  disabled={isLoading}
                 />
               </div>
-              <Button type="submit" className="w-full h-11 font-semibold text-base shadow-lg shadow-primary/20">
-                Sign in
+              <Button type="submit" className="w-full h-11 font-semibold text-base shadow-lg shadow-primary/20" disabled={isLoading}>
+                {isLoading ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Signing in...
+                  </>
+                ) : (
+                  'Sign in'
+                )}
               </Button>
             </form>
           </CardContent>
           <CardFooter className="flex flex-col items-center gap-4 pt-0">
-            <div className="relative w-full">
-              <div className="absolute inset-0 flex items-center">
-                <span className="w-full border-t border-border" />
-              </div>
-              <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-card px-2 text-muted-foreground">Or continue with</span>
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-4 w-full">
-              <Button variant="outline" className="h-11 font-medium" onClick={() => navigate('/dashboard')}>
-                Google
-              </Button>
-              <Button variant="outline" className="h-11 font-medium" onClick={() => navigate('/dashboard')}>
-                GitHub
-              </Button>
-            </div>
             <p className="text-sm text-center text-muted-foreground mt-2">
               Don't have an account?{' '}
               <Link to="/register" className="font-semibold text-primary hover:underline transition-colors">
                 Create one for free
               </Link>
             </p>
+            <div className="w-full rounded-lg bg-muted/50 p-3 mt-2 space-y-2">
+              <p className="text-xs text-muted-foreground text-center font-medium">Demo credentials</p>
+              <p className="text-xs text-center text-muted-foreground">
+                <code className="bg-muted px-1 rounded">alex@example.com</code> / <code className="bg-muted px-1 rounded">password123</code>
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="w-full text-xs"
+                disabled={isLoading}
+                onClick={async () => {
+                  setEmail('alex@example.com');
+                  setPassword('password123');
+                  setIsLoading(true);
+                  try {
+                    await login('alex@example.com', 'password123');
+                    toast.success('Welcome back!');
+                    navigate('/dashboard');
+                  } catch (err: any) {
+                    toast.error(err.response?.data?.message || err.message || 'Login failed');
+                  } finally {
+                    setIsLoading(false);
+                  }
+                }}
+              >
+                Quick Demo Login
+              </Button>
+              <p className="text-[10px] text-center text-muted-foreground/70">
+                Works even without a backend server running
+              </p>
+            </div>
           </CardFooter>
         </Card>
-        
-        <p className="text-center text-xs text-muted-foreground leading-relaxed">
-          By clicking continue, you agree to our <br />
-          <Link to="#" className="underline underline-offset-4 hover:text-primary">Terms of Service</Link> and <Link to="#" className="underline underline-offset-4 hover:text-primary">Privacy Policy</Link>.
-        </p>
       </div>
     </div>
   );
